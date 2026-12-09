@@ -175,6 +175,16 @@ describe("prune-package-json/prune.js", () => {
     assert.equal(log, "prune-package-json: nothing to delete");
   });
 
+  test("arrays are values, not containers: index and length paths are no-ops", () => {
+    const { log, pkg } = run(
+      { name: "t", version: "1.0.0", files: ["a", "b"], config: { list: [{ x: 1 }] } },
+      { PRUNE: "files.0 files.length config.list.0.x" },
+    );
+
+    assert.deepEqual(pkg, { name: "t", version: "1.0.0", files: ["a", "b"], config: { list: [{ x: 1 }] } });
+    assert.equal(log, "prune-package-json: nothing to delete");
+  });
+
   test("a literal __proto__ key in the manifest can still be pruned", () => {
     const { log, src } = run('{\n  "name": "t",\n  "__proto__": {\n    "a": 1,\n    "b": 2\n  }\n}\n', {
       PRUNE: "__proto__.a",

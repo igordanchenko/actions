@@ -79,7 +79,9 @@ Both `prune` and `keep` take space- or comma-separated paths and share the same
 dotted-path notation: `myField` targets a top-level field, `scripts.postinstall`
 a single script. Everything after `scripts.` is the script name, so dotted
 script names work as-is (`scripts.test.unit`). `keep: scripts` (undotted) leaves
-all scripts untouched. When the same path appears in both, delete wins.
+all scripts untouched. Paths address object fields only: array elements aren't
+addressable, so `files.0` is a no-op, like any path that doesn't exist. When the
+same path appears in both, delete wins.
 
 There are no outputs; the step logs what was deleted.
 

@@ -44,18 +44,27 @@ function splitPath(path) {
 // deleted without anything changing, and `__proto__.<name>` would walk onto
 // Object.prototype and delete the built-in. A literal "__proto__" key in the
 // manifest is still reachable: JSON.parse creates it as an own property.
+//
+// Paths address object fields only; an array is a value, not a container.
+// Deleting an array element leaves a hole that JSON writes as `null`, and an
+// array's `length` is an own property that can't be deleted at all, so
+// `files.0` and `files.length` are no-ops like any other missing path.
+function isFieldContainer(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 const deleted = [];
 function remove(path) {
   const keys = splitPath(path);
   let node = pkg;
   for (const key of keys.slice(0, -1)) {
-    if (typeof node !== "object" || node === null || !Object.hasOwn(node, key)) {
+    if (!isFieldContainer(node) || !Object.hasOwn(node, key)) {
       return;
     }
     node = node[key];
   }
   const last = keys.at(-1);
-  if (node && typeof node === "object" && Object.hasOwn(node, last)) {
+  if (isFieldContainer(node) && Object.hasOwn(node, last)) {
     delete node[last];
     deleted.push(path);
   }
