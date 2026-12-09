@@ -39,18 +39,23 @@ function splitPath(path) {
   return path.split(".");
 }
 
+// Both the walk and the final check look at own properties only. Otherwise
+// inherited names would count as fields: `constructor` would be reported as
+// deleted without anything changing, and `__proto__.<name>` would walk onto
+// Object.prototype and delete the built-in. A literal "__proto__" key in the
+// manifest is still reachable: JSON.parse creates it as an own property.
 const deleted = [];
 function remove(path) {
   const keys = splitPath(path);
   let node = pkg;
   for (const key of keys.slice(0, -1)) {
-    if (typeof node !== "object" || node === null) {
+    if (typeof node !== "object" || node === null || !Object.hasOwn(node, key)) {
       return;
     }
     node = node[key];
   }
   const last = keys.at(-1);
-  if (node && typeof node === "object" && last in node) {
+  if (node && typeof node === "object" && Object.hasOwn(node, last)) {
     delete node[last];
     deleted.push(path);
   }
