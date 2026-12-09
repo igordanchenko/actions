@@ -28,9 +28,20 @@ const keep = new Set(parsePaths(process.env.KEEP ?? ""));
 const src = fs.readFileSync("package.json", "utf8");
 const pkg = JSON.parse(src);
 
+// Script names may themselves contain dots (`test.unit`, `lint.fix`), so a
+// `scripts.` path splits only once: everything after the prefix is the script
+// name. This mirrors how `keep` reads `scripts.` paths below. Other paths split
+// on every dot.
+function splitPath(path) {
+  if (path.startsWith("scripts.")) {
+    return ["scripts", path.slice("scripts.".length)];
+  }
+  return path.split(".");
+}
+
 const deleted = [];
 function remove(path) {
-  const keys = path.split(".");
+  const keys = splitPath(path);
   let node = pkg;
   for (const key of keys.slice(0, -1)) {
     if (typeof node !== "object" || node === null) {

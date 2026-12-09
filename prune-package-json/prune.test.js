@@ -126,6 +126,35 @@ describe("prune-package-json/prune.js", () => {
     assert.equal(log, "prune-package-json: nothing to delete");
   });
 
+  test("dotted script names are pruned by the allowlist", () => {
+    const { log, pkg } = run({
+      name: "t",
+      version: "1.0.0",
+      scripts: { test: "vitest", "test.unit": "vitest unit", "lint.fix": "eslint --fix ." },
+    });
+
+    assert.deepEqual(pkg, { name: "t", version: "1.0.0" });
+    assert.equal(log, "prune-package-json: deleted scripts");
+  });
+
+  test("dotted script names work with prune and keep", () => {
+    const { log, pkg } = run(
+      {
+        name: "t",
+        version: "1.0.0",
+        scripts: { test: "vitest", "test.unit": "vitest unit", "lint.fix": "eslint --fix ." },
+      },
+      { PRUNE: "scripts.test.unit", KEEP: "scripts.test scripts.test.unit scripts.lint.fix" },
+    );
+
+    assert.deepEqual(pkg, {
+      name: "t",
+      version: "1.0.0",
+      scripts: { test: "vitest", "lint.fix": "eslint --fix ." },
+    });
+    assert.equal(log, "prune-package-json: deleted scripts.test.unit");
+  });
+
   test("prune reaches nested paths; missing paths are a silent no-op", () => {
     const { log, pkg } = run(
       { name: "t", version: "1.0.0", config: { port: 8080, host: "h" } },
