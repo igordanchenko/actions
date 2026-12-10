@@ -18,10 +18,10 @@ shields.io fetches the size from bundlephobia, and that upstream throttles
 shields.io's aggregate traffic. Nothing you can configure on your side fixes
 that, because the limit isn't yours to raise.
 
-The npm registry doesn't throttle it: it's a high-volume CDN that serves static
-JSON, absorbs shields.io's volume without noticing, and already backs the
-`npm/v` and `npm/l` badges that never break. It also preserves arbitrary
-`package.json` fields, and shields.io can query them.
+The npm registry doesn't throttle shields.io: it's a high-volume CDN that serves
+static JSON, absorbs shields.io's volume without noticing, and already backs the
+`npm/v` and `npm/l` badges that rarely, if ever, break. It also preserves
+arbitrary `package.json` fields, and shields.io can query them.
 
 So: write the number into the manifest at publish time, and read it back from
 the registry.
@@ -41,12 +41,16 @@ Then add the badge to your README:
 [![Bundle Size](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fregistry.npmjs.org%2F<package>%2Flatest&query=%24.bundleSize&label=bundle%20size&color=blue)](https://bundlephobia.com/package/<package>)
 ```
 
+Replace `<package>` with your package name, URL-encoded in the registry URL for
+a scoped package (`@scope/name` becomes `%40scope%2Fname`), and change
+`bundleSize` in the query if you set the `field` input.
+
 ## Requirements
 
 The action runs [`size-limit`](https://github.com/ai/size-limit), reads its
 `--json` output, and writes the chosen entry's size into `package.json`. So the
-package needs `size-limit` installed and configured, and `actions/setup-node`
-run first.
+package needs `size-limit` and a preset (e.g. `@size-limit/preset-small-lib`)
+installed and configured, and `actions/setup-node` run first.
 
 The action doesn't measure anything itself — `size-limit` owns that. What counts
 as "the bundle" is per-package config (entry point, which peer dependencies to
@@ -99,12 +103,15 @@ disable both to measure uncompressed).
 ## Notes
 
 The field belongs only in the manifest that gets published — don't commit it
-back to your repository, or it will go stale. If you use `semantic-release`,
-place this step alongside your other publish-time manifest edits.
+back to your repository, or it will go stale. If you use `semantic-release`, run
+this step before it, since semantic-release does the publishing. With
+`@semantic-release/git`, leave `package.json` out of its `assets`, which include
+it by default; [`prune-package-json`](../prune-package-json#notes) shows how.
 
 If you also run [`prune-package-json`](../prune-package-json), record the size
-first: pruning deletes `devDependencies` and the `size-limit` config block, so a
-`bundle-size` step after it has no preset to discover and nothing to measure.
+first: pruning deletes `devDependencies`, so a `bundle-size` step after it has
+no preset to discover — and if your `size-limit` config lives in `package.json`,
+nothing to measure either.
 
 The registry serves `max-age=300` and shields.io caches for a further 120s, so
 the badge picks up a new release within a few minutes. Nothing to purge.
@@ -117,8 +124,8 @@ JSON output, which shows each entry's measured `size` and `sizeLimit`. A broken
 config fails the same way.
 
 Sizes are formatted with an adaptive unit (decimal, base-1000) and 3 significant
-digits: exact bytes below 1 kB, then `kB`, then `MB` — e.g. `747 B`, `1.07 kB`,
-`10.7 kB`, `748 kB`, `1.24 MB`.
+digits, trailing zeros dropped: exact bytes below 1 kB, then `kB`, then `MB` —
+e.g. `747 B`, `1 kB`, `1.07 kB`, `10.7 kB`, `748 kB`, `1.24 MB`.
 
 ## License
 
