@@ -21,7 +21,9 @@ actions are consumed directly from the repo tree.
   by an allowlist of the lifecycle scripts npm may still run (deliberately
   excluding `prepare`, whose dominant use — `"prepare": "husky"` — is
   dev-phase). Inputs `prune`/`keep` extend either direction with shared
-  dotted-path notation; delete wins on collision.
+  dotted-path notation; delete wins on collision. Both default lists live in
+  `defaults.js` and are mirrored in the README; `defaults.test.js` fails when
+  the two disagree, and its header documents the README layout it parses.
 - `semantic-release/` — composite action that runs semantic-release from a
   lockfile-pinned toolchain: `npm ci` into the action's own directory, then
   direct binary invocation (no npx, so pinned specs can't leak into git hooks
