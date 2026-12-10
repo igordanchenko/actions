@@ -150,6 +150,13 @@ describe("prune-package-json/prune.js", () => {
     assert.equal(log, "prune-package-json: nothing to delete");
   });
 
+  test("preserves CRLF line endings", () => {
+    const fixture = '{\r\n  "name": "t",\r\n  "devDependencies": {\r\n    "a": "1"\r\n  },\r\n  "x": "a\\nb"\r\n}\r\n';
+    const { src } = run(fixture);
+
+    assert.equal(src, '{\r\n  "name": "t",\r\n  "x": "a\\nb"\r\n}\r\n');
+  });
+
   test("dotted script names are pruned by the allowlist", () => {
     const { log, pkg } = run({
       name: "t",

@@ -110,9 +110,12 @@ if (isFieldContainer(pkg.scripts) && Object.keys(pkg.scripts).length === 0 && (p
   }
 }
 
-// Preserve the existing indentation and trailing newline, as `npm pkg` does.
+// Preserve the existing indentation, line endings, and trailing newline, as
+// `npm pkg` does. JSON.stringify escapes newlines inside strings, so every "\n"
+// in its output is structural and safe to convert to CRLF.
 const indent = src.match(/^[ \t]+/m)?.[0] ?? "  ";
-fs.writeFileSync("package.json", JSON.stringify(pkg, null, indent) + (src.endsWith("\n") ? "\n" : ""));
+const json = JSON.stringify(pkg, null, indent) + (src.endsWith("\n") ? "\n" : "");
+fs.writeFileSync("package.json", src.includes("\r\n") ? json.replaceAll("\n", "\r\n") : json);
 
 // When every script was removed the whole `scripts` object is gone, so report
 // it as a single `scripts` (like any other whole-field deletion) instead of one
