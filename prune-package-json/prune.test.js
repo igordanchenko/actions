@@ -55,7 +55,6 @@ describe("prune-package-json/prune.js", () => {
       prettier: {},
       "size-limit": [{ path: "dist/index.js" }],
       "lint-staged": {},
-      packageManager: "npm@10.0.0",
       devEngines: { packageManager: { name: "npm" } },
     });
 
@@ -69,9 +68,24 @@ describe("prune-package-json/prune.js", () => {
     });
     assert.equal(
       log,
-      "prune-package-json: deleted devDependencies, packageManager, devEngines, prettier, " +
+      "prune-package-json: deleted devDependencies, devEngines, prettier, " +
         "size-limit, lint-staged, scripts.build, scripts.test, scripts.lint, scripts.prepare",
     );
+  });
+
+  // The release step runs after this action and still reads these, so they stay off the default list (see the README's
+  // "What stays" section).
+  test("leaves fields the release step reads untouched", () => {
+    const fields = {
+      release: { branches: ["main"] },
+      packageManager: "yarn@4.5.0",
+      volta: { node: "24.0.0" },
+      workspaces: ["packages/*"],
+    };
+    const { log, pkg } = run({ name: "t", version: "1.0.0", ...fields });
+
+    assert.deepEqual(pkg, { name: "t", version: "1.0.0", ...fields });
+    assert.equal(log, "prune-package-json: nothing to delete");
   });
 
   // Left off the allowlist on purpose (see the README's Scripts section): under semantic-release these would rerun
@@ -102,17 +116,17 @@ describe("prune-package-json/prune.js", () => {
         name: "t",
         version: "1.0.0",
         custom: true,
-        packageManager: "npm@10.0.0",
+        browserslist: ["defaults"],
         prettier: {},
         scripts: { build: "tsc", prepare: "husky", postinstall: "patch-package" },
       },
-      { PRUNE: "scripts.postinstall,custom", KEEP: "scripts.prepare,packageManager" },
+      { PRUNE: "scripts.postinstall,custom", KEEP: "scripts.prepare,browserslist" },
     );
 
     assert.deepEqual(pkg, {
       name: "t",
       version: "1.0.0",
-      packageManager: "npm@10.0.0",
+      browserslist: ["defaults"],
       scripts: { prepare: "husky" },
     });
   });

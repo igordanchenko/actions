@@ -15,14 +15,19 @@ npm, so the published manifest carries only what consumers need.
 
 A typical `package.json` accumulates entries that only matter during
 development: `scripts`, `devDependencies`, tool config blocks (`prettier`,
-`lint-staged`, `size-limit`, …), environment pins like `packageManager`. None of
-them belong in the published artifact. Pruning them per-repo means maintaining
-the same delete list in every project, so the list inevitably stays minimal and
-drifts.
+`lint-staged`, `size-limit`, …), dev environment requirements like `devEngines`.
+None of them belong in the published artifact. Pruning them per-repo means
+maintaining the same delete list in every project, so the list inevitably stays
+minimal and drifts.
 
 This action centralizes the list. Deleting a field that doesn't exist is a
 no-op, so the defaults can be liberal: each project ignores the entries it
 doesn't have, and extending the list here extends it everywhere at once.
+
+The list is deliberately limited to dev-stage fields. This step runs before the
+release, so any field the release tooling still reads — semantic-release's
+config, package manager pins, workspace definitions — stays, even when it looks
+like dev-only metadata. See [What stays](#what-stays).
 
 ## Usage
 
@@ -57,17 +62,31 @@ npm, since GitHub-hosted runner images bundle Node.js and release workflows run
 
 The default list covers:
 
-- **Dev dependencies** — `devDependencies`
+- **Dev dependencies and requirements** — `devDependencies`, `devEngines`
 - **Dev tool config** — `eslintConfig`, `eslintIgnore`, `prettier`, `stylelint`,
   `xo`, `standard`, `jest`, `ava`, `nyc`, `tsd`, `babel`, `browserslist`,
   `size-limit`, `husky`, `lint-staged`, `nano-staged`, `simple-git-hooks`,
-  `pre-commit`, `commitlint`, `release`
-- **Dev environment pins** — `packageManager`, `devEngines`, `volta`
-- **Workspace-root dependency controls** — `overrides`, `resolutions`, `pnpm`,
-  `workspaces`
+  `pre-commit`, `commitlint`
+- **Install-time dependency controls** — `overrides`, `resolutions`, `pnpm`
 
-Fields npm or consumers read — `files`, `publishConfig`, `engines`, `exports`,
-`sideEffects`, and the like — are never touched.
+### What stays
+
+Only dev-stage fields are on the default list: fields nothing after this step
+depends on. Everything else stays:
+
+- Fields npm or consumers read — `files`, `publishConfig`, `engines`, `exports`,
+  `sideEffects`, and the like.
+- Fields the release step still reads, even though consumers never do. The
+  release runs after this action, so pruning them would change how it behaves:
+  - `release` — semantic-release's config. Without it, semantic-release falls
+    back to its default preset, plugins, and branches without any error.
+  - `packageManager` and `volta` — Corepack and Volta read these pins on every
+    `yarn`, `pnpm`, `node`, or `npm` call, so pruning them can switch the
+    publish to a different tool version (a Yarn 4 project falls back to Yarn 1).
+  - `workspaces` — read by `npm publish --workspaces` from the root.
+
+You can still drop one of these with `prune`, but only when nothing after this
+step depends on it.
 
 ### Scripts
 

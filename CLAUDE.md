@@ -17,10 +17,13 @@ actions are consumed directly from the repo tree.
   documented in `bundle-size/README.md`.
 - `prune-package-json/` — composite action that deletes dev-phase fields
   (`devDependencies`, tool config blocks, etc.) and scripts from `package.json`
-  before `npm publish`. Fields are pruned by a maintained default list; scripts
-  by an allowlist of the lifecycle scripts npm may still run (deliberately
-  excluding `prepare`, whose dominant use — `"prepare": "husky"` — is
-  dev-phase). Inputs `prune`/`keep` extend either direction with shared
+  before `npm publish`. Fields are pruned by a maintained default list limited
+  to dev-stage fields, by design: the action runs before the release step, so
+  anything release tooling still reads (`release`, `packageManager`, `volta`,
+  `workspaces`, plus consumer-facing fields) stays off the list. Scripts are
+  pruned by an allowlist of the lifecycle scripts npm may still run
+  (deliberately excluding `prepare`, whose dominant use — `"prepare": "husky"` —
+  is dev-phase). Inputs `prune`/`keep` extend either direction with shared
   dotted-path notation; delete wins on collision. Both default lists live in
   `defaults.js` and are mirrored in the README; `defaults.test.js` fails when
   the two disagree, and its header documents the README layout it parses.
