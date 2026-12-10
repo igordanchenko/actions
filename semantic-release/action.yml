@@ -20,6 +20,10 @@ inputs:
 runs:
   using: composite
   steps:
+    # TODO(v2): drop `@semantic-release/exec` from the locked set (`package.json`, `package-lock.json`, README,
+    # `CLAUDE.md`). It was only locked for this repo's own floating-tag `successCmd`, which `release.yml` has since
+    # replaced; consumers that use it can list it in `packages`. Removing it breaks `@v1` configs that rely on it,
+    # hence v2 (see PR #26).
     - name: Install semantic-release
       shell: bash
       env:
