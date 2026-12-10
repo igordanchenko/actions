@@ -161,6 +161,12 @@ describe("prune-package-json/prune.js", () => {
     assert.equal(log, "prune-package-json: nothing to delete");
   });
 
+  test("a single-line manifest stays on one line", () => {
+    const { src } = run('{"name":"t","devDependencies":{"a":"1"},"files":["dist"]}\n');
+
+    assert.equal(src, '{"name":"t","files":["dist"]}\n');
+  });
+
   test("preserves CRLF line endings", () => {
     const fixture = '{\r\n  "name": "t",\r\n  "devDependencies": {\r\n    "a": "1"\r\n  },\r\n  "x": "a\\nb"\r\n}\r\n';
     const { src } = run(fixture);

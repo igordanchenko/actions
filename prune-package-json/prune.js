@@ -117,9 +117,11 @@ if (isFieldContainer(pkg.scripts) && Object.keys(pkg.scripts).length === 0 && (p
   }
 }
 
-// Preserve the existing indentation, line endings, and trailing newline, as `npm pkg` does. JSON.stringify escapes
-// newlines inside strings, so every "\n" in its output is structural and safe to convert to CRLF.
-const indent = src.match(/^[ \t]+/m)?.[0] ?? "  ";
+// Preserve the existing indentation, line endings, and trailing newline, as `npm pkg` does. Like npm, take the indent
+// from the whitespace that starts the line after the opening brace; a file with no line break there, such as a
+// single-line manifest, is written back compact. JSON.stringify escapes newlines inside strings, so every "\n" in its
+// output is structural and safe to convert to CRLF.
+const indent = src.match(/^\s*\{(?:\r?\n)+([ \t]*)/)?.[1] ?? "";
 const json = JSON.stringify(pkg, null, indent) + (src.endsWith("\n") ? "\n" : "");
 fs.writeFileSync("package.json", src.includes("\r\n") ? json.replaceAll("\n", "\r\n") : json);
 
