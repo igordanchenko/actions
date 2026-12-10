@@ -39,6 +39,10 @@ runs:
         # caller-supplied extras, skipped when the input is empty or whitespace only
         if [[ -n "${PACKAGES//[[:space:]]/}" ]]; then
           echo "$PACKAGES" | xargs npm install --no-save --no-audit --no-fund
+
+          # an extra must not replace a locked package - a different preset, writer, or semantic-release version would
+          # undo the lockfile pin and can produce empty release notes with exit code 0. Extras that only add pass.
+          node "$GITHUB_ACTION_PATH/verify-lock.js"
         fi
 
     - name: Run semantic-release

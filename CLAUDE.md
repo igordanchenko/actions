@@ -33,13 +33,15 @@ actions are consumed directly from the repo tree.
   via `npm_config_package`; the incident history is in its `README.md`). The
   locked set is semantic-release + conventionalcommits preset +
   `@semantic-release/exec`; extra plugins arrive via the `packages` input,
-  pinned by the caller. Git hooks are disabled during the release
-  (`core.hooksPath=/dev/null` via `GIT_CONFIG_*`). This is the one action
-  directory with a `package.json`/`package-lock.json` — the lockfile is the
-  action's payload (the version pins consumers delegate to this repo), not build
-  tooling. `toolchain.test.js` gates lockfile updates: it dry-runs the pinned
-  binary against a fixture git repo and asserts on the generated release notes
-  themselves, because the known incompatibility mode (preset vs. internal
+  pinned by the caller. Extras may only add packages: `verify-lock.js` then
+  compares every `package-lock.json` path to the installed version and fails if
+  one changed, even within its declared range. Git hooks are disabled during the
+  release (`core.hooksPath=/dev/null` via `GIT_CONFIG_*`). This is the one
+  action directory with a `package.json`/`package-lock.json` — the lockfile is
+  the action's payload (the version pins consumers delegate to this repo), not
+  build tooling. `toolchain.test.js` gates lockfile updates: it dry-runs the
+  pinned binary against a fixture git repo and asserts on the generated release
+  notes themselves, because the known incompatibility mode (preset vs. internal
   writer) produces empty notes with exit code 0. Renovate bumps the toolchain in
   a single grouped PR (`renovate.json`) so that test always sees a coherent
   candidate set, and `release.yml` releases via `uses: ./semantic-release`, so

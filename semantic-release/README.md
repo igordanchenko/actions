@@ -79,6 +79,10 @@ its own lockfile:
       @semantic-release/git@10
 ```
 
+`packages` add to the locked set; they can't replace it. A spec that would swap
+out a locked package, such as a different `semantic-release` or preset version,
+fails the install step.
+
 `packages` are installed from the action's own directory, so an `.npmrc` in your
 repository doesn't apply to them. For a plugin from a private registry,
 configure the registry at user level instead, for example with
