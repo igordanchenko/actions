@@ -131,9 +131,9 @@ lockfile's integrity hashes already pin tarball contents; this additionally
 verifies the registry's signatures over those tarballs and the provenance
 attestations that semantic-release and its plugins publish. It runs before the
 `packages` install — those are installed `--no-save`, so they're absent from the
-lockfile the audit reads, and vouching for them is the caller's job anyway. Only
-invalid signatures fail the release; packages a private mirror serves without
-signatures are skipped, not rejected.
+lockfile the audit reads, and vouching for them is the caller's job anyway. The
+audit relies on the npm registry's signing keys, so mirror registries aren't
+supported: a runner configured to install from one fails at this step.
 
 ## License
 
