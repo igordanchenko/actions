@@ -7,9 +7,8 @@ const path = require("node:path");
 
 const SCRIPT = path.join(__dirname, "prune.js");
 
-// Runs prune.js against a fixture manifest in a temp directory and returns the
-// logged summary plus the resulting file, raw and parsed. `pkg` may be a string
-// to control formatting exactly; PRUNE/KEEP are unset unless given in `env`.
+// Runs prune.js against a fixture manifest in a temp directory and returns the logged summary plus the resulting file,
+// raw and parsed. `pkg` may be a string to control formatting exactly; PRUNE/KEEP are unset unless given in `env`.
 function run(pkg, env = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "prune-test-"));
   const file = path.join(dir, "package.json");
