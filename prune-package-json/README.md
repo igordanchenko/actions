@@ -116,6 +116,10 @@ notation:
   nothing left to keep is deleted whole.
 - Paths address object fields only. Array elements aren't addressable, so
   `files.0` is a no-op, like any path that doesn't exist.
+- Spaces and commas always separate paths, and outside `scripts.` every dot
+  separates keys. So a name containing a space or comma, or a non-script key
+  containing a dot (such as a `pnpm.overrides` entry for `foo@1.2.3`), can't be
+  addressed.
 - When the same path appears in both inputs, delete wins.
 
 ## Outputs
