@@ -89,6 +89,16 @@ never run it. Since pruning happens before `npm publish`, a pruned `prepare`
 won't fire during the publish either — exactly right for husky, but a package
 that builds via `prepare` must spare it with `keep: scripts.prepare`.
 
+The version scripts (`preversion`, `version`, `postversion`) and `prepublish`
+are pruned on purpose too. Version scripts are usually written for releasing by
+hand, running tests, builds, or `git push`. semantic-release runs `npm version`
+after this step, so keeping them would repeat that work or push mid-release, or
+fail on the scripts they call, which are already pruned. `prepublish` is the
+legacy build hook: npm no longer runs it on publish, and under `pnpm publish`
+the typical `"prepublish": "npm run build"` would fail once `build` is pruned.
+If you need one of them, for example a `version` script that syncs an embedded
+version string, spare it with `keep: scripts.version`.
+
 The allowlisted scripts stay in the published manifest even when they only
 matter at publish time — a little dead weight, in exchange for never breaking a
 publish-time build. If one of them does dev-phase work (e.g.

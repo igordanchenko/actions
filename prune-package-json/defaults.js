@@ -13,7 +13,8 @@ const DEFAULT_PRUNE_FIELDS = (
 // Scripts npm itself may still run after pruning: during `npm publish` (prepublishOnly, prepack, postpack, publish,
 // postpublish) or on the consumer's machine at install time (preinstall, install, postinstall). `prepare` is
 // deliberately absent — its dominant use ("prepare": "husky") is dev-phase, and registry consumers never run it; keep
-// it back with `keep: scripts.prepare`.
+// it back with `keep: scripts.prepare`. The `npm version` scripts and the legacy `prepublish` are absent on purpose
+// too; the README's Scripts section explains why.
 const DEFAULT_KEEP_SCRIPTS = [
   // Install time, on the consumer's machine.
   ..."preinstall install postinstall".split(" "),

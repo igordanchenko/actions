@@ -74,6 +74,28 @@ describe("prune-package-json/prune.js", () => {
     );
   });
 
+  // Left off the allowlist on purpose (see the README's Scripts section): under semantic-release these would rerun
+  // tests and builds, push mid-release, or call scripts that are already pruned.
+  test("prunes the version scripts and prepublish by default", () => {
+    const { log, pkg } = run({
+      name: "t",
+      version: "1.0.0",
+      scripts: {
+        preversion: "npm test",
+        version: "npm run build && git add -A dist",
+        postversion: "git push && git push --tags",
+        prepublish: "npm run build",
+        prepack: "tsc",
+      },
+    });
+
+    assert.deepEqual(pkg, { name: "t", version: "1.0.0", scripts: { prepack: "tsc" } });
+    assert.equal(
+      log,
+      "prune-package-json: deleted scripts.preversion, scripts.version, scripts.postversion, scripts.prepublish",
+    );
+  });
+
   test("keep spares default fields and scripts; prune deletes extras (comma-separated)", () => {
     const { pkg } = run(
       {
