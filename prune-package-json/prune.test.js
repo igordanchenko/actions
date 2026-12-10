@@ -1,6 +1,6 @@
 const { describe, test } = require("node:test");
 const assert = require("node:assert/strict");
-const { execFileSync } = require("node:child_process");
+const { execFileSync, spawnSync } = require("node:child_process");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
@@ -22,6 +22,17 @@ function run(pkg, env = {}) {
   const log = execFileSync(process.execPath, [SCRIPT], { cwd: dir, env: childEnv }).toString().trim();
   const src = fs.readFileSync(file, "utf8");
   return { log, src, pkg: JSON.parse(src) };
+}
+
+// Runs prune.js in a temp directory holding `contents` as package.json (or no package.json when `contents` is null)
+// and returns the exit status and stderr, for runs expected to fail.
+function runFailing(contents) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "prune-test-"));
+  if (contents !== null) {
+    fs.writeFileSync(path.join(dir, "package.json"), contents);
+  }
+  const { status, stderr } = spawnSync(process.execPath, [SCRIPT], { cwd: dir, encoding: "utf8" });
+  return { status, stderr: stderr.trim() };
 }
 
 describe("prune-package-json/prune.js", () => {
@@ -155,6 +166,26 @@ describe("prune-package-json/prune.js", () => {
     const { src } = run(fixture);
 
     assert.equal(src, '{\r\n  "name": "t",\r\n  "x": "a\\nb"\r\n}\r\n');
+  });
+
+  test("a leading byte order mark is accepted and dropped", () => {
+    const { src } = run('\uFEFF{\n  "name": "t",\n  "devDependencies": {}\n}\n');
+
+    assert.equal(src, '{\n  "name": "t"\n}\n');
+  });
+
+  test("an unreadable, invalid, or non-object manifest fails with an error annotation", () => {
+    const cases = [
+      [null, /^::error::prune-package-json: can't read package\.json \(ENOENT\)$/],
+      ['{ "name": ', /^::error::prune-package-json: package\.json is not valid JSON \(.+\)$/],
+      ["[]", /^::error::prune-package-json: package\.json must contain a JSON object$/],
+    ];
+    for (const [contents, expected] of cases) {
+      const { status, stderr } = runFailing(contents);
+
+      assert.equal(status, 1);
+      assert.match(stderr, expected);
+    }
   });
 
   test("dotted script names are pruned by the allowlist", () => {

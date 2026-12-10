@@ -9,8 +9,31 @@ function parsePaths(input) {
 const prune = parsePaths(process.env.PRUNE ?? "");
 const keep = new Set(parsePaths(process.env.KEEP ?? ""));
 
-const src = fs.readFileSync("package.json", "utf8");
-const pkg = JSON.parse(src);
+function exitWithError(message) {
+  console.error(`::error::prune-package-json: ${message}`);
+  process.exit(1);
+}
+
+let raw;
+try {
+  raw = fs.readFileSync("package.json", "utf8");
+} catch (error) {
+  exitWithError(`can't read package.json (${error.code ?? error.message})`);
+}
+
+// npm accepts a UTF-8 byte order mark at the start of package.json, but JSON.parse rejects it. Strip it, as `npm pkg`
+// does: the rewritten file goes without one.
+const src = raw.replace(/^\uFEFF/, "");
+
+let pkg;
+try {
+  pkg = JSON.parse(src);
+} catch (error) {
+  exitWithError(`package.json is not valid JSON (${error.message})`);
+}
+if (!isFieldContainer(pkg)) {
+  exitWithError("package.json must contain a JSON object");
+}
 
 // Script names may themselves contain dots (`test.unit`, `lint.fix`), so a `scripts.` path splits only once: everything
 // after the prefix is the script name. This mirrors how `keep` reads `scripts.` paths below. Other paths split on every
