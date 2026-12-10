@@ -42,12 +42,14 @@ runs:
       env:
         ARGS: ${{ inputs.args }}
         HUSKY: "0"
-        # release commits were validated before they reached CI - git hooks
-        # (husky, lefthook, .git/hooks, ...) must not re-run during the release push
-        GIT_CONFIG_COUNT: "1"
-        GIT_CONFIG_KEY_0: core.hooksPath
-        GIT_CONFIG_VALUE_0: /dev/null
       run: |
         set -euo pipefail
+        # release commits were validated before they reached CI - git hooks
+        # (husky, lefthook, .git/hooks, ...) must not re-run during the release push.
+        # Append core.hooksPath after any GIT_CONFIG_* entries the caller already set
+        # (e.g. commit signing) instead of overwriting entry 0.
+        index="${GIT_CONFIG_COUNT:-0}"
+        export "GIT_CONFIG_KEY_$index=core.hooksPath" "GIT_CONFIG_VALUE_$index=/dev/null"
+        export GIT_CONFIG_COUNT=$((index + 1))
         # shellcheck disable=SC2086 - ARGS is intentionally word-split
         "$GITHUB_ACTION_PATH/node_modules/.bin/semantic-release" $ARGS

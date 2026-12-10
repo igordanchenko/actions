@@ -95,8 +95,10 @@ None.
 
 Git hooks are disabled while the release runs (`HUSKY=0`, plus
 `core.hooksPath=/dev/null` via `GIT_CONFIG_*` environment variables, which
-covers every hook manager uniformly). This is independent of the `npx` leak
-above: semantic-release pushes a tag — and a release commit, if the caller adds
+covers every hook manager uniformly). The setting is appended after any
+`GIT_CONFIG_*` entries your workflow already sets, such as commit signing, so
+those stay in effect. This is independent of the `npx` leak above:
+semantic-release pushes a tag — and a release commit, if the caller adds
 `@semantic-release/git` — and in CI those hooks are installed, so the push fires
 the caller's `pre-push`/`pre-commit` hooks. Hooks guard local development; by
 the time a release job runs, CI has already validated the commits, so re-running
