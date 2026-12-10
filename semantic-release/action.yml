@@ -51,5 +51,9 @@ runs:
         index="${GIT_CONFIG_COUNT:-0}"
         export "GIT_CONFIG_KEY_$index=core.hooksPath" "GIT_CONFIG_VALUE_$index=/dev/null"
         export GIT_CONFIG_COUNT=$((index + 1))
+
+        # ARGS is split on whitespace as-is: quotes aren't interpreted, and set -f
+        # keeps patterns like release/* from expanding against files in the checkout
+        set -f
         # shellcheck disable=SC2086 - ARGS is intentionally word-split
         "$GITHUB_ACTION_PATH/node_modules/.bin/semantic-release" $ARGS

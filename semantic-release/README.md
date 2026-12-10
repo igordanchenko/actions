@@ -93,6 +93,11 @@ configure the registry at user level instead, for example with
 | `args`              | —       | Extra CLI arguments passed to semantic-release (e.g. `--dry-run`) |
 | `working-directory` | `.`     | Directory to release from                                         |
 
+`args` is split on whitespace as-is: quotes aren't interpreted and wildcards
+aren't expanded, so `--branches release/*` reaches semantic-release unchanged
+but a value can't contain spaces. Anything more involved belongs in your
+semantic-release config.
+
 ## Outputs
 
 None.
