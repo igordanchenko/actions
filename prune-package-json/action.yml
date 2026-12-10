@@ -3,11 +3,15 @@ description: Delete dev-phase fields and scripts from package.json before publis
 
 inputs:
   prune:
-    description: Extra paths to delete in addition to the defaults (space/comma-separated; dotted paths reach into objects, e.g. `scripts.postinstall`)
+    description: >-
+      Extra paths to delete in addition to the defaults (space/comma-separated; dotted paths reach into objects, e.g.
+      `scripts.postinstall`)
     required: false
     default: ""
   keep:
-    description: Paths to spare from the default prune list (space/comma-separated; `scripts.prepare` keeps one script, plain `scripts` leaves all scripts untouched)
+    description: >-
+      Paths to spare from the default prune list (space/comma-separated; `scripts.prepare` keeps one script, plain
+      `scripts` leaves all scripts untouched)
     required: false
     default: ""
   working-directory:
