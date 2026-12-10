@@ -44,3 +44,45 @@ jobs:
         uses: ./semantic-release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # Point the floating `vN` and `vN.M` tags at the release made from this commit. This runs as its own step rather
+      # than in semantic-release's `success` hook, so a re-run repairs a failed push: by then the release is already
+      # published and semantic-release has nothing to do, but the re-run checks out the same commit, finds its release
+      # tag, and moves the floating ones. A commit without a release tag leaves the tags alone, so a `vN` moved back by
+      # hand stays there until the next release, or until the latest release run is re-run, which re-applies it.
+      #
+      # This assumes `main` is the only release branch. Before adding maintenance branches (e.g. `1.4.x`), move `vN.M`
+      # even when the release isn't the newest in `vN`, as long as it's the newest in `vN.M`, so a `1.4.x` release
+      # updates `v1.4` without pulling `v1` back from a newer `1.x` one. The branches also need adding to
+      # `.releaserc.json` and to this workflow's `push` trigger. Pre-release tags (`v2.0.0-rc.1`) are ignored, so
+      # pre-release branches only need the config and trigger.
+      - name: Move floating tags
+        run: |
+          set -euo pipefail
+
+          # keep only `vX.Y.Z` release tags; finding none isn't an error
+          releases() { grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' || true; }
+
+          tags=$(git tag --points-at HEAD --sort=-v:refname)
+          latest=$(releases <<< "$tags" | head -n 1)
+          if [ -z "$latest" ]; then
+            echo "No release on this commit; nothing to move"
+            exit 0
+          fi
+
+          major="${latest%%.*}"
+          minor="${latest%.*}"
+
+          # re-running an older release run after a newer release shipped must not pull the tags back: semantic-release
+          # skips a commit that is behind `main` and still succeeds, so this step runs anyway
+          series=$(git tag --list "$major.*" --sort=-v:refname)
+          newest=$(releases <<< "$series" | head -n 1)
+          if [ "$latest" != "$newest" ]; then
+            echo "$latest is not the newest $major release ($newest); leaving the tags alone"
+            exit 0
+          fi
+
+          git tag -f "$major" "$latest^{commit}"
+          git tag -f "$minor" "$latest^{commit}"
+          git push -f origin "$major" "$minor"
+          echo "Moved $major and $minor to $latest"
