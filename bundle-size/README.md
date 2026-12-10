@@ -71,6 +71,11 @@ the expanded file list as the name (for example `dist/a.js, dist/b.js`), and
 that list changes whenever a file is added. Such entries are easiest to match
 with an explicit `name` in your config, used as `entry`.
 
+Entries that measure the same file, such as one per `import` selector, also
+share a default name. If `entry` matches more than one entry, the action fails
+rather than guess which size to record; an explicit `name` on the entry meant
+for the badge resolves it.
+
 The action records whatever `size-limit` measures — it doesn't impose a
 compression mode. `size-limit` defaults to brotli, which reflects what a browser
 downloads from a modern CDN; set `gzip: true` in your config to switch (or

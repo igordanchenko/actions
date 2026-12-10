@@ -56,6 +56,25 @@ describe("bundle-size/extract.js", () => {
     );
   });
 
+  test("fails instead of guessing when several entries share the name", () => {
+    const { status, stdout, stderr } = run(
+      [
+        { name: "dist/index.js", size: 12345 },
+        { name: "dist/index.js", size: 2100 },
+      ],
+      "dist/index.js",
+    );
+
+    assert.equal(status, 1);
+    assert.equal(stdout, "");
+    assert.ok(
+      stderr.includes(
+        '::error::bundle-size: 2 size-limit entries are named "dist/index.js"; ' +
+          "give the one to record a unique `name` and set `entry` to it",
+      ),
+    );
+  });
+
   test("reports none available for an empty entry list", () => {
     const { status, stderr } = run([], "dist/index.js");
 
