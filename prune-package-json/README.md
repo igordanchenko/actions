@@ -160,6 +160,15 @@ None — the step logs what was deleted.
 The pruned manifest is a working-tree edit meant only for the tarball — don't
 commit it back to your repository.
 
+Watch for `@semantic-release/git` in particular: its default `assets` include
+`package.json`, so with this action running first, the release commit would
+record the pruned manifest. Set `assets` explicitly and leave `package.json`
+out, for example:
+
+```json
+["@semantic-release/git", { "assets": ["CHANGELOG.md"] }]
+```
+
 If you also run [`bundle-size`](../bundle-size), let it record the size before
 this step: pruning deletes `devDependencies` and the `size-limit` config it
 needs to measure the bundle.
