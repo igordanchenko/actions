@@ -111,6 +111,9 @@ notation:
 - Everything after `scripts.` is the script name, so dotted script names work
   as-is (`scripts.test.unit`).
 - `keep: scripts` (undotted) leaves all scripts untouched.
+- A dotted `keep` path into a default field spares only that part:
+  `keep: pnpm.patchedDependencies` prunes the rest of `pnpm`. A field with
+  nothing left to keep is deleted whole.
 - Paths address object fields only. Array elements aren't addressable, so
   `files.0` is a no-op, like any path that doesn't exist.
 - When the same path appears in both inputs, delete wins.

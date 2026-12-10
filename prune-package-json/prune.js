@@ -79,10 +79,61 @@ function remove(path) {
   }
 }
 
-for (const field of DEFAULT_PRUNE_FIELDS) {
-  if (!keep.has(field)) {
-    remove(field);
+// A dotted `keep` path into a default field spares only that part of it, the way `keep: scripts.prepare` spares one
+// script: `keep: pnpm.patchedDependencies` prunes everything else under `pnpm`. Deletes everything in `node` that isn't
+// on one of `keptPaths` (each a list of keys, relative to `node`) and returns the deleted paths, relative to `node`. A
+// child left empty by its own pruning goes as a whole and is reported as one path.
+function pruneAllExcept(node, keptPaths) {
+  const pruned = [];
+  for (const key of Object.keys(node)) {
+    const keptBelow = keptPaths.filter((kept) => kept[0] === key);
+    if (keptBelow.some((kept) => kept.length === 1)) {
+      continue;
+    }
+    const child = node[key];
+    if (keptBelow.length > 0 && isFieldContainer(child)) {
+      const prunedBelow = pruneAllExcept(
+        child,
+        keptBelow.map((kept) => kept.slice(1)),
+      );
+      if (Object.keys(child).length > 0) {
+        pruned.push(...prunedBelow.map((path) => `${key}.${path}`));
+        continue;
+      }
+    }
+    delete node[key];
+    pruned.push(key);
   }
+  return pruned;
+}
+
+// The paths in `keep` that point inside `field`, each split into keys relative to the field. A path that `prune` also
+// deletes, itself or through a parent, doesn't count, since delete wins; otherwise the explicit prune would empty the
+// field without removing it.
+function keptPathsInside(field) {
+  return [...keep]
+    .filter((path) => path.startsWith(`${field}.`) && !prune.some((pruned) => isSameOrInside(path, pruned)))
+    .map((path) => path.slice(field.length + 1).split("."));
+}
+
+function isSameOrInside(path, parent) {
+  return path === parent || path.startsWith(`${parent}.`);
+}
+
+for (const field of DEFAULT_PRUNE_FIELDS) {
+  if (keep.has(field)) {
+    continue;
+  }
+  const keptPaths = keptPathsInside(field);
+  if (keptPaths.length > 0 && hasField(pkg, field) && isFieldContainer(pkg[field])) {
+    const pruned = pruneAllExcept(pkg[field], keptPaths);
+    if (Object.keys(pkg[field]).length > 0) {
+      deleted.push(...pruned.map((path) => `${field}.${path}`));
+      continue;
+    }
+  }
+  // No kept path inside the field, or none that exists: the whole field goes.
+  remove(field);
 }
 
 // The allowlist pass below only ever deletes, so an explicit `prune` path can never be resurrected by `keep`: delete

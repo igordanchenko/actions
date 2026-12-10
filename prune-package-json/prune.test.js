@@ -95,6 +95,46 @@ describe("prune-package-json/prune.js", () => {
     });
   });
 
+  test("a dotted keep path into a default field spares only that part", () => {
+    const { log, pkg } = run(
+      {
+        name: "t",
+        version: "1.0.0",
+        pnpm: { patchedDependencies: { a: "patches/a.patch" }, overrides: { b: "1" } },
+        jest: { coverageThreshold: { global: { lines: 90 }, perFile: true }, testEnvironment: "node" },
+      },
+      { KEEP: "pnpm.patchedDependencies jest.coverageThreshold.global" },
+    );
+
+    assert.deepEqual(pkg, {
+      name: "t",
+      version: "1.0.0",
+      pnpm: { patchedDependencies: { a: "patches/a.patch" } },
+      jest: { coverageThreshold: { global: { lines: 90 } } },
+    });
+    assert.equal(
+      log,
+      "prune-package-json: deleted pnpm.overrides, jest.coverageThreshold.perFile, jest.testEnvironment",
+    );
+  });
+
+  test("a default field with nothing left to keep goes whole", () => {
+    const { log, pkg } = run(
+      { name: "t", pnpm: { overrides: { b: "1" } }, jest: { verbose: true }, nyc: { all: true } },
+      { KEEP: "pnpm.patchedDependencies jest.verbose", PRUNE: "jest.verbose" },
+    );
+
+    assert.deepEqual(pkg, { name: "t" });
+    assert.equal(log, "prune-package-json: deleted pnpm, jest, nyc");
+  });
+
+  test("a kept path inside a pruned parent doesn't count", () => {
+    const { log, pkg } = run({ name: "t", pnpm: { a: { b: 1, c: 2 }, d: 3 } }, { KEEP: "pnpm.a.b", PRUNE: "pnpm.a" });
+
+    assert.deepEqual(pkg, { name: "t" });
+    assert.equal(log, "prune-package-json: deleted pnpm");
+  });
+
   test("keep: scripts leaves all scripts untouched", () => {
     const scripts = { build: "tsc", prepare: "husky" };
     const { pkg } = run({ name: "t", version: "1.0.0", prettier: {}, scripts }, { KEEP: "scripts" });
