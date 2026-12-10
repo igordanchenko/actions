@@ -79,6 +79,12 @@ its own lockfile:
       @semantic-release/git@10
 ```
 
+`packages` are installed from the action's own directory, so an `.npmrc` in your
+repository doesn't apply to them. For a plugin from a private registry,
+configure the registry at user level instead, for example with
+`actions/setup-node`'s `registry-url` and `scope` inputs, and pass the token as
+`NODE_AUTH_TOKEN` in the step's `env`.
+
 ## Inputs
 
 | Input               | Default | Description                                                       |
