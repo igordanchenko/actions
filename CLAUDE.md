@@ -56,7 +56,7 @@ actions are consumed directly from the repo tree.
   `node "$GITHUB_ACTION_PATH/<script>.js"` (see `prune-package-json/`).
 - Extracted scripts carry a zero-dependency `node:test` suite
   (`<script>.test.js` alongside), discovered by `node --test` from the repo
-  root. `test.yml` runs it on PRs; `release.yml` runs it again before
+  root. `ci.yml` runs it on pushes and PRs; `release.yml` runs it again before
   semantic-release, so a failing test blocks the release. (One exception to
   zero-dependency: `semantic-release/toolchain.test.js` exercises the installed
   toolchain, so both workflows run `npm ci` in `semantic-release/` first — the
