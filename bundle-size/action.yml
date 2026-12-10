@@ -35,9 +35,14 @@ runs:
       run: |
         set -euo pipefail
 
-        # `--` keeps npm from consuming `--json` itself (it's a valid npm config flag);
-        # without it size-limit receives no args and prints a human-readable table.
-        json=$(npx --no -- size-limit --json)
+        # `--` keeps npm from consuming `--json` itself (it's a valid npm config flag); without it size-limit receives
+        # no args and prints a human-readable table. size-limit exits non-zero when an entry is over its `limit` or the
+        # config is broken, and with --json its only explanation is the JSON captured here, so print it before failing.
+        if ! json=$(npx --no -- size-limit --json); then
+          echo "::error::bundle-size: size-limit failed (an entry over its \`limit\`, or a config error)"
+          printf '%s\n' "$json"
+          exit 1
+        fi
 
         bytes=$(printf '%s' "$json" | node "$GITHUB_ACTION_PATH/extract.js")
 
