@@ -77,6 +77,12 @@ except the ones npm may still run after this step, either during `npm publish`
 consumer's machine at install time (`preinstall`, `install`, `postinstall`). If
 nothing survives, the empty `scripts` object is removed too.
 
+The allowlist goes by script name only and doesn't look at what a script runs.
+If a surviving script calls another one, as in `"prepack": "npm run build"`, the
+called script is still deleted and the publish fails with
+`Missing script: "build"`. Spare it with `keep: scripts.build`, along with any
+scripts it calls in turn and any `prebuild`/`postbuild` hooks it relies on.
+
 `prepare` is deliberately not on the allowlist. Its dominant use
 (`"prepare": "husky"`) is dev-phase, and consumers installing from the registry
 never run it. Since pruning happens before `npm publish`, a pruned `prepare`
