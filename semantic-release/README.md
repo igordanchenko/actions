@@ -43,11 +43,11 @@ binary is invoked directly.
 ## Usage
 
 ```yaml
-- uses: actions/checkout@v6
+- uses: actions/checkout@v7
   with:
     fetch-depth: 0
 
-- uses: actions/setup-node@v6
+- uses: actions/setup-node@v7
   with:
     node-version: lts/*
 
@@ -65,8 +65,9 @@ whatever semantic-release's authentication needs — such as `GITHUB_TOKEN` — 
 
 The locked set is `semantic-release`,
 `conventional-changelog-conventionalcommits`, and `@semantic-release/exec`.
-Plugins beyond that go in `packages` — pin them, the action can only vouch for
-its own lockfile:
+Plugins beyond that are installed through `packages` and listed in your release
+config as usual. Pin each to at least a major version; the action can only vouch
+for its own lockfile:
 
 ```yaml
 - name: Release
@@ -112,10 +113,11 @@ covers every hook manager uniformly). The setting is appended after any
 `GIT_CONFIG_*` entries your workflow already sets, such as commit signing, so
 those stay in effect. This is independent of the `npx` leak above:
 semantic-release pushes a tag — and a release commit, if the caller adds
-`@semantic-release/git` — and in CI those hooks are installed, so the push fires
-the caller's `pre-push`/`pre-commit` hooks. Hooks guard local development; by
-the time a release job runs, CI has already validated the commits, so re-running
-them here only redoes that work or fails the release outright.
+`@semantic-release/git` — and in CI those hooks are installed, so the release
+commit fires the caller's commit hooks (such as `pre-commit` and `commit-msg`)
+and the push fires `pre-push` hooks. Hooks guard local development; by the time
+a release job runs, CI has already validated the commits, so re-running them
+here only redoes that work or fails the release outright.
 
 Disabling hooks also disables Git LFS's `pre-push` hook, which is what uploads
 LFS objects. A release commit that adds LFS-tracked files, for example build
@@ -134,15 +136,16 @@ asserts that the computed next version is correct and that the release notes
 contain the expected sections and commit subjects — the exact seam that broke.
 Renovate updates the whole locked set in a single grouped PR, so the test always
 evaluates a coherent candidate set rather than packages bumped in isolation, and
-this repo's own releases run through the action itself, so no version ships that
-hasn't released with its own toolchain.
+this repo's own releases run through the action itself, so every version is
+released by the toolchain it ships.
 
 The locked set needs no install scripts, so `npm ci` runs with
 `--strict-allow-scripts`: a toolchain bump that introduces one — the classic
 compromised-package signature — fails the install loudly instead of executing
 it. On npm without the flag (< 11.16) it degrades to an "Unknown cli config"
-warning and today's default behavior. Caller-supplied `packages` are installed
-without this restriction — pinning and vetting those remains the caller's job.
+warning, and install scripts run as usual. Caller-supplied `packages` are
+installed without this restriction — pinning and vetting those remains the
+caller's job.
 
 After `npm ci`, the action runs `npm audit signatures` on the locked set. The
 lockfile's integrity hashes already pin tarball contents; this additionally
