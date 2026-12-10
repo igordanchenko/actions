@@ -3,7 +3,9 @@ description: Run semantic-release with a locked, known-good set of packages
 
 inputs:
   packages:
-    description: Extra packages to install alongside the locked set (whitespace-separated npm specs, e.g. `@semantic-release/git@10`)
+    description: >-
+      Extra packages to install alongside the locked set (whitespace-separated npm specs, e.g.
+      `@semantic-release/git@10`)
     required: false
     default: ""
   args:
@@ -25,13 +27,16 @@ runs:
       run: |
         set -euo pipefail
         cd "$GITHUB_ACTION_PATH"
-        # the locked set needs no install scripts - refuse any that appear via
-        # a future bump (npm < 11.16 warns "Unknown cli config" and proceeds)
+
+        # the locked set needs no install scripts - refuse any that appear via a future bump (npm < 11.16 warns
+        # "Unknown cli config" and proceeds)
         npm ci --no-audit --no-fund --strict-allow-scripts
-        # verify registry signatures and provenance attestations of the locked
-        # set - before the extras install, which is --no-save and not in the
-        # lockfile the audit reads
+
+        # verify registry signatures and provenance attestations of the locked set - before the extras install, which is
+        # --no-save and not in the lockfile the audit reads
         npm audit signatures
+
+        # caller-supplied extras, skipped when the input is empty or whitespace only
         if [[ -n "${PACKAGES//[[:space:]]/}" ]]; then
           echo "$PACKAGES" | xargs npm install --no-save --no-audit --no-fund
         fi
@@ -44,16 +49,16 @@ runs:
         HUSKY: "0"
       run: |
         set -euo pipefail
-        # release commits were validated before they reached CI - git hooks
-        # (husky, lefthook, .git/hooks, ...) must not re-run during the release push.
-        # Append core.hooksPath after any GIT_CONFIG_* entries the caller already set
+
+        # release commits were validated before they reached CI - git hooks (husky, lefthook, .git/hooks, ...) must not
+        # re-run during the release push. Append core.hooksPath after any GIT_CONFIG_* entries the caller already set
         # (e.g. commit signing) instead of overwriting entry 0.
         index="${GIT_CONFIG_COUNT:-0}"
         export "GIT_CONFIG_KEY_$index=core.hooksPath" "GIT_CONFIG_VALUE_$index=/dev/null"
         export GIT_CONFIG_COUNT=$((index + 1))
 
-        # ARGS is split on whitespace as-is: quotes aren't interpreted, and set -f
-        # keeps patterns like release/* from expanding against files in the checkout
+        # ARGS is split on whitespace as-is: quotes aren't interpreted, and set -f keeps patterns like release/* from
+        # expanding against files in the checkout
         set -f
         # shellcheck disable=SC2086 - ARGS is intentionally word-split
         "$GITHUB_ACTION_PATH/node_modules/.bin/semantic-release" $ARGS
