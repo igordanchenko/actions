@@ -106,6 +106,30 @@ describe("prune-package-json/prune.js", () => {
     assert.deepEqual(pkg, { name: "t", version: "1.0.0" });
   });
 
+  test("an empty scripts object is removed and reported", () => {
+    const { log, pkg } = run({ name: "t", version: "1.0.0", scripts: {} });
+
+    assert.deepEqual(pkg, { name: "t", version: "1.0.0" });
+    assert.equal(log, "prune-package-json: deleted scripts");
+  });
+
+  test("keep: scripts leaves an empty scripts object untouched", () => {
+    const { log, pkg } = run({ name: "t", version: "1.0.0", scripts: {} }, { KEEP: "scripts" });
+
+    assert.deepEqual(pkg, { name: "t", version: "1.0.0", scripts: {} });
+    assert.equal(log, "prune-package-json: nothing to delete");
+  });
+
+  test("keep: scripts still removes the scripts object once prune empties it", () => {
+    const { log, pkg } = run(
+      { name: "t", version: "1.0.0", scripts: { lint: "eslint ." } },
+      { PRUNE: "scripts.lint", KEEP: "scripts" },
+    );
+
+    assert.deepEqual(pkg, { name: "t", version: "1.0.0" });
+    assert.equal(log, "prune-package-json: deleted scripts");
+  });
+
   test("collapses the summary to a single scripts entry when the whole object goes", () => {
     const { log, pkg } = run({
       name: "t",

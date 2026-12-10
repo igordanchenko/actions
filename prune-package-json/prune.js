@@ -94,8 +94,19 @@ if (!keep.has("scripts") && pkg.scripts) {
       remove(`scripts.${key}`);
     }
   }
-  if (Object.keys(pkg.scripts).length === 0) {
-    delete pkg.scripts;
+}
+
+// An empty `scripts` object is dead weight in the published manifest, so it
+// goes once nothing is left in it — whether the allowlist emptied it, explicit
+// `prune` paths did (even under `keep: scripts`), or it arrived empty. The one
+// exception is an object that arrived empty under `keep: scripts`, which asked
+// for scripts to be left untouched. When no individual script was deleted, the
+// removal is logged as `scripts` so the summary still matches the file.
+const prunedScripts = deleted.some((path) => path.startsWith("scripts."));
+if (isFieldContainer(pkg.scripts) && Object.keys(pkg.scripts).length === 0 && (prunedScripts || !keep.has("scripts"))) {
+  delete pkg.scripts;
+  if (!prunedScripts) {
+    deleted.push("scripts");
   }
 }
 
