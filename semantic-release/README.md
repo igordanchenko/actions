@@ -119,6 +119,11 @@ the caller's `pre-push`/`pre-commit` hooks. Hooks guard local development; by
 the time a release job runs, CI has already validated the commits, so re-running
 them here only redoes that work or fails the release outright.
 
+Disabling hooks also disables Git LFS's `pre-push` hook, which is what uploads
+LFS objects. A release commit that adds LFS-tracked files, for example build
+output committed by `@semantic-release/git`, would push pointer files without
+their content, so that setup isn't supported.
+
 The action assumes a current LTS Node on `PATH` (run `actions/setup-node` first)
 and a full-history checkout (`fetch-depth: 0`), which semantic-release needs to
 analyze commits.
