@@ -5,7 +5,7 @@ inputs:
   packages:
     description: >-
       Extra packages to install alongside the locked set (whitespace-separated npm specs, e.g.
-      `@semantic-release/git@10`)
+      `semantic-release-slack-bot@4`)
     required: false
     default: ""
   args:

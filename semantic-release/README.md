@@ -74,9 +74,7 @@ its own lockfile:
   env:
     GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
   with:
-    packages: |
-      @semantic-release/changelog@6
-      @semantic-release/git@10
+    packages: semantic-release-slack-bot@4
 ```
 
 `packages` add to the locked set; they can't replace it. A spec that would swap
