@@ -66,6 +66,11 @@ The `entry` input selects which entry to record by its `path`, so a multi-entry
 config (e.g. a separate `CSS` entry) can measure everything while the badge
 advertises just one. If an entry sets an explicit `name`, match on that instead.
 
+For an entry whose `path` is a glob, an array, or a directory, `size-limit` uses
+the expanded file list as the name (for example `dist/a.js, dist/b.js`), and
+that list changes whenever a file is added. Such entries are easiest to match
+with an explicit `name` in your config, used as `entry`.
+
 The action records whatever `size-limit` measures — it doesn't impose a
 compression mode. `size-limit` defaults to brotli, which reflects what a browser
 downloads from a modern CDN; set `gzip: true` in your config to switch (or

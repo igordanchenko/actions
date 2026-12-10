@@ -3,7 +3,9 @@ description: Record a size-limit measurement in package.json for a shields.io ba
 
 inputs:
   entry:
-    description: The size-limit entry to record, matched by its `path` (or by `name`, if you set one in the config)
+    description: >-
+      The size-limit entry to record, matched by its `path` (or by `name`, if you set one in the config). Entries
+      with a glob, array, or directory path are easiest to match by `name`.
     required: false
     default: dist/index.js
   field:
