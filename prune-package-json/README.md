@@ -40,7 +40,7 @@ in `keep` (see [Inputs](#inputs)):
 - name: Prune package.json
   uses: igordanchenko/actions/prune-package-json@v1
   with:
-    prune: scripts.postinstall nyc
+    prune: scripts.postinstall mocha
     keep: scripts.prepare browserslist
 ```
 
@@ -58,10 +58,11 @@ npm, since GitHub-hosted runner images bundle Node.js and release workflows run
 The default list covers:
 
 - **Dev dependencies** — `devDependencies`
-- **Dev tool config** — `eslintConfig`, `prettier`, `stylelint`, `jest`,
-  `babel`, `browserslist`, `size-limit`, `husky`, `lint-staged`, `nano-staged`,
-  `simple-git-hooks`, `commitlint`, `release`
-- **Dev environment pins** — `packageManager`, `volta`
+- **Dev tool config** — `eslintConfig`, `eslintIgnore`, `prettier`, `stylelint`,
+  `xo`, `standard`, `jest`, `ava`, `nyc`, `tsd`, `babel`, `browserslist`,
+  `size-limit`, `husky`, `lint-staged`, `nano-staged`, `simple-git-hooks`,
+  `pre-commit`, `commitlint`, `release`
+- **Dev environment pins** — `packageManager`, `devEngines`, `volta`
 - **Workspace-root dependency controls** — `overrides`, `resolutions`, `pnpm`,
   `workspaces`
 

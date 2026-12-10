@@ -45,6 +45,7 @@ describe("prune-package-json/prune.js", () => {
       "size-limit": [{ path: "dist/index.js" }],
       "lint-staged": {},
       packageManager: "npm@10.0.0",
+      devEngines: { packageManager: { name: "npm" } },
     });
 
     assert.deepEqual(pkg, {
@@ -57,7 +58,7 @@ describe("prune-package-json/prune.js", () => {
     });
     assert.equal(
       log,
-      "prune-package-json: deleted devDependencies, packageManager, prettier, " +
+      "prune-package-json: deleted devDependencies, packageManager, devEngines, prettier, " +
         "size-limit, lint-staged, scripts.build, scripts.test, scripts.lint, scripts.prepare",
     );
   });

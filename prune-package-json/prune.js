@@ -4,8 +4,9 @@ const fs = require("node:fs");
 // treatment below so lifecycle scripts npm still needs can survive. Deleting a field that doesn't exist is a no-op, so
 // this list can stay liberal: each project just ignores the entries it lacks.
 const DEFAULT_PRUNE_FIELDS = (
-  "devDependencies packageManager volta overrides resolutions pnpm workspaces eslintConfig prettier stylelint jest " +
-  "babel browserslist size-limit husky lint-staged nano-staged simple-git-hooks commitlint release"
+  "devDependencies packageManager devEngines volta overrides resolutions pnpm workspaces eslintConfig eslintIgnore " +
+  "prettier stylelint xo standard jest ava nyc tsd babel browserslist size-limit husky lint-staged nano-staged " +
+  "simple-git-hooks pre-commit commitlint release"
 ).split(" ");
 
 // Scripts npm itself may still run after this step: during `npm publish` (prepublishOnly, prepack, postpack, publish,
