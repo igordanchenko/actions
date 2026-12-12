@@ -15,6 +15,26 @@ actions are consumed directly from the repo tree.
   shields.io dynamic badge can read it back from the npm registry. The rationale
   (bundlephobia rate-limiting vs. the registry serving static JSON) is
   documented in `bundle-size/README.md`.
+- `pkg-pr-new/` — composite action that runs `pkg-pr-new publish` from a
+  lockfile-pinned version, replacing consumers' unpinned
+  `npx --yes -- pkg-pr-new publish` steps. Same install pattern as
+  `semantic-release/` (`npm ci --strict-allow-scripts` into the action's own
+  directory, `npm audit signatures`, direct binary invocation), minus the
+  extras: `pkg-pr-new` has no plugins, so there is no `packages` input and no
+  lock verification. No token input either — `pkg-pr-new` authenticates through
+  its GitHub App and the Actions environment. This repo has no App install and
+  nothing to preview, so `ci.yml` smoke-tests a bump instead: the locked version
+  installs, passes the signature audit, and runs `publish --no-template` with
+  `GITHUB_ACTIONS` unset, which loads it, parses arguments, and validates the
+  package manager before refusing to run outside Actions. It can't check that
+  `--no-template` is still honored: `pkg-pr-new` reads it only after the
+  refusal. Renovate pins it and automerges minor and patch bumps once CI passes,
+  overriding the shared preset's manual review of `0.x` minors and `0.0.x`
+  patches. That matches the old `npx` steps, which ran the latest version
+  unreviewed, plus the smoke test and the preset's 3-day `minimumReleaseAge`.
+  Majors still need review; revisit if `pkg-pr-new` reaches 1.0.
+  `--no-template`, which every consumer passed, is the default; `template: true`
+  turns it off.
 - `prune-package-json/` — composite action that deletes dev-phase fields
   (`devDependencies`, tool config blocks, etc.) and scripts from `package.json`
   before `npm publish`. Fields are pruned by a maintained default list limited
@@ -36,12 +56,12 @@ actions are consumed directly from the repo tree.
   pinned by the caller. Extras may only add packages: `verify-lock.js` then
   compares every `package-lock.json` path to the installed version and fails if
   one changed, even within its declared range. Git hooks are disabled during the
-  release (`core.hooksPath=/dev/null` via `GIT_CONFIG_*`). This is the one
-  action directory with a `package.json`/`package-lock.json` — the lockfile is
-  the action's payload (the version pins consumers delegate to this repo), not
-  build tooling. `toolchain.test.js` gates lockfile updates: it dry-runs the
-  pinned binary against a fixture git repo and asserts on the generated release
-  notes themselves, because the known incompatibility mode (preset vs. internal
+  release (`core.hooksPath=/dev/null` via `GIT_CONFIG_*`). Like `pkg-pr-new/`,
+  it carries a `package.json`/`package-lock.json` — the lockfile is the action's
+  payload (the version pins consumers delegate to this repo), not build tooling.
+  `toolchain.test.js` gates lockfile updates: it dry-runs the pinned binary
+  against a fixture git repo and asserts on the generated release notes
+  themselves, because the known incompatibility mode (preset vs. internal
   writer) produces empty notes with exit code 0. Renovate bumps the toolchain in
   a single grouped PR (`renovate.json`) so that test always sees a coherent
   candidate set, and `release.yml` releases via `uses: ./semantic-release`, so

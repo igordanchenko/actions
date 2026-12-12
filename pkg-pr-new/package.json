@@ -1,0 +1,7 @@
+{
+  "name": "@igordanchenko/actions-pkg-pr-new",
+  "private": true,
+  "dependencies": {
+    "pkg-pr-new": "0.0.95"
+  }
+}

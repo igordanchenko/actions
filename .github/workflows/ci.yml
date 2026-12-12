@@ -34,3 +34,26 @@ jobs:
 
       - name: Test
         run: node --test
+
+      # Renovate automerges pkg-pr-new bumps once this passes, and this repo can't publish a real preview (it has no
+      # pkg-pr-new App install and nothing to preview). Outside GitHub Actions, `publish` loads, parses its arguments,
+      # and validates the package manager before refusing to run, so with GITHUB_ACTIONS unset it starts the action's
+      # command without network access. That catches a bump that fails to install, load, or start `publish`; it can't
+      # tell whether `--no-template` is still honored (pkg-pr-new reads it only after the refusal, and ignores unknown
+      # flags).
+      - name: Smoke-test pkg-pr-new
+        working-directory: pkg-pr-new
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund --strict-allow-scripts
+          npm audit signatures
+          echo "pkg-pr-new@$(node -p 'require("./node_modules/pkg-pr-new/package.json").version')"
+
+          expected="Continuous Releases are only available in GitHub Actions."
+          status=0
+          output="$(env -u GITHUB_ACTIONS -u TEST node_modules/.bin/pkg-pr-new publish --no-template 2>&1)" || status=$?
+          echo "$output"
+          if [[ "$status" -ne 1 || "$output" != *"$expected"* ]]; then
+            echo "::error::expected pkg-pr-new publish to exit 1 with \"$expected\", got exit $status"
+            exit 1
+          fi

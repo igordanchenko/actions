@@ -7,6 +7,17 @@
       "matchFileNames": ["semantic-release/**"],
       "groupName": "semantic-release toolchain",
       "rangeStrategy": "pin"
+    },
+    {
+      "description": "Keep the pkg-pr-new action's dependency pinned to an exact version",
+      "matchFileNames": ["pkg-pr-new/**"],
+      "rangeStrategy": "pin"
+    },
+    {
+      "description": "Automerge pkg-pr-new minor and patch bumps after the CI smoke test, overriding the preset's manual review of 0.x minors and 0.0.x patches; revisit for majors if pkg-pr-new reaches 1.0",
+      "matchFileNames": ["pkg-pr-new/**"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "automerge": true
     }
   ],
   "constraints": {
