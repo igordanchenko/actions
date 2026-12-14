@@ -41,12 +41,19 @@ jobs:
       # command without network access. That catches a bump that fails to install, load, or start `publish`; it can't
       # tell whether `--no-template` is still honored (pkg-pr-new reads it only after the refusal, and ignores unknown
       # flags).
+      - name: Install pkg-pr-new
+        run: npm ci --no-audit --no-fund --strict-allow-scripts
+        working-directory: pkg-pr-new
+
+      # the way the pkg-pr-new action runs it: its sibling audit-signatures, by path, from the action's directory
+      - name: Audit pkg-pr-new signatures
+        working-directory: pkg-pr-new
+        run: node ../audit-signatures/audit.js
+
       - name: Smoke-test pkg-pr-new
         working-directory: pkg-pr-new
         run: |
           set -euo pipefail
-          npm ci --no-audit --no-fund --strict-allow-scripts
-          npm audit signatures
           echo "pkg-pr-new@$(node -p 'require("./node_modules/pkg-pr-new/package.json").version')"
 
           expected="Continuous Releases are only available in GitHub Actions."

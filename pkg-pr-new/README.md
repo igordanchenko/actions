@@ -90,9 +90,12 @@ None.
 `pkg-pr-new` needs no install scripts, so `npm ci` runs with
 `--strict-allow-scripts`: a bump that introduces one fails the install instead
 of executing it. After the install, `npm audit signatures` verifies the npm
-registry's signature over the locked tarball. `pkg-pr-new` publishes no
-provenance attestations, so the check covers signatures only. It relies on the
-npm registry's signing keys, so mirror registries aren't supported.
+registry's signature over the locked tarball. It runs through
+[audit-signatures](../audit-signatures) from the same release of this
+repository, which works around bad copies cached by the registry's CDN.
+`pkg-pr-new` publishes no provenance attestations, so the check covers
+signatures only. It relies on the npm registry's signing keys, so mirror
+registries aren't supported.
 
 `pkg-pr-new` prints its own `::notice::` annotation with debug info; that comes
 from the tool, not from this action.

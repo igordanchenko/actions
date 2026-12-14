@@ -26,22 +26,22 @@ actions are consumed directly from the repo tree.
   lockfile-pinned version, replacing consumers' unpinned
   `npx --yes -- pkg-pr-new publish` steps. Same install pattern as
   `semantic-release/` (`npm ci --strict-allow-scripts` into the action's own
-  directory, `npm audit signatures`, direct binary invocation), minus the
-  extras: `pkg-pr-new` has no plugins, so there is no `packages` input and no
-  lock verification. No token input either — `pkg-pr-new` authenticates through
-  its GitHub App and the Actions environment. This repo has no App install and
-  nothing to preview, so `ci.yml` smoke-tests a bump instead: the locked version
-  installs, passes the signature audit, and runs `publish --no-template` with
-  `GITHUB_ACTIONS` unset, which loads it, parses arguments, and validates the
-  package manager before refusing to run outside Actions. It can't check that
-  `--no-template` is still honored: `pkg-pr-new` reads it only after the
-  refusal. Renovate pins it and automerges minor and patch bumps once CI passes,
-  overriding the shared preset's manual review of `0.x` minors and `0.0.x`
-  patches. That matches the old `npx` steps, which ran the latest version
-  unreviewed, plus the smoke test and the preset's 3-day `minimumReleaseAge`.
-  Majors still need review; revisit if `pkg-pr-new` reaches 1.0.
-  `--no-template`, which every consumer passed, is the default; `template: true`
-  turns it off.
+  directory, `npm audit signatures` through `audit-signatures`, direct binary
+  invocation), minus the extras: `pkg-pr-new` has no plugins, so there is no
+  `packages` input and no lock verification. No token input either —
+  `pkg-pr-new` authenticates through its GitHub App and the Actions environment.
+  This repo has no App install and nothing to preview, so `ci.yml` smoke-tests a
+  bump instead: the locked version installs, passes the signature audit, and
+  runs `publish --no-template` with `GITHUB_ACTIONS` unset, which loads it,
+  parses arguments, and validates the package manager before refusing to run
+  outside Actions. It can't check that `--no-template` is still honored:
+  `pkg-pr-new` reads it only after the refusal. Renovate pins it and automerges
+  minor and patch bumps once CI passes, overriding the shared preset's manual
+  review of `0.x` minors and `0.0.x` patches. That matches the old `npx` steps,
+  which ran the latest version unreviewed, plus the smoke test and the preset's
+  3-day `minimumReleaseAge`. Majors still need review; revisit if `pkg-pr-new`
+  reaches 1.0. `--no-template`, which every consumer passed, is the default;
+  `template: true` turns it off.
 - `prune-package-json/` — composite action that deletes dev-phase fields
   (`devDependencies`, tool config blocks, etc.) and scripts from `package.json`
   before `npm publish`. Fields are pruned by a maintained default list limited

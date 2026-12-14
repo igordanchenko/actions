@@ -30,8 +30,9 @@ runs:
         # config" and proceeds)
         npm ci --no-audit --no-fund --strict-allow-scripts
 
-        # verify the registry signature of the locked version (pkg-pr-new publishes no provenance attestations)
-        npm audit signatures
+        # verify the registry signature of the locked version (pkg-pr-new publishes no provenance attestations), through
+        # this release's audit-signatures, which works around bad copies cached by the registry's CDN
+        node "$GITHUB_ACTION_PATH/../audit-signatures/audit.js"
 
     - name: Publish preview
       shell: bash
