@@ -34,8 +34,9 @@ jobs:
         working-directory: semantic-release
 
       - name: Audit signatures
-        run: npm audit signatures
-        working-directory: semantic-release
+        uses: ./audit-signatures
+        with:
+          working-directory: semantic-release
 
       - name: Test
         run: node --test

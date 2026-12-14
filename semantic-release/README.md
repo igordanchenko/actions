@@ -147,7 +147,9 @@ warning, and install scripts run as usual. Caller-supplied `packages` are
 installed without this restriction — pinning and vetting those remains the
 caller's job.
 
-After `npm ci`, the action runs `npm audit signatures` on the locked set. The
+After `npm ci`, the action runs `npm audit signatures` on the locked set,
+through [audit-signatures](../audit-signatures) from the same release of this
+repository, which works around bad copies cached by the registry's CDN. The
 lockfile's integrity hashes already pin tarball contents; this additionally
 verifies the registry's signatures over those tarballs and the provenance
 attestations that semantic-release and its plugins publish. It runs before the

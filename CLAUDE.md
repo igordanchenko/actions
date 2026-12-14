@@ -15,7 +15,11 @@ actions are consumed directly from the repo tree.
   other failure must keep failing as is, so don't broaden `classify()`.
   `audit.js` reads npm's HTTP cache (`readCached`), an internal format the unit
   tests only imitate, so CI's `audit-signatures` matrix runs `smoke.js` against
-  real npm on each supported Node version and OS.
+  real npm on each supported Node version and OS. The `semantic-release` and
+  `pkg-pr-new` actions call it by sibling path
+  (`$GITHUB_ACTION_PATH/../audit-signatures/audit.js`), not `@v1`, so each
+  release uses its own copy; a composite action's `uses: ./…` would resolve in
+  the consumer's workspace.
 - `bundle-size/` — composite action that runs `size-limit --json`, extracts one
   entry's byte count, and writes a formatted size string (adaptive `B`/`kB`/`MB`
   unit, 3 significant digits, e.g. `"12.3 kB"`) into a `package.json` field so a
