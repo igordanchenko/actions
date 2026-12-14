@@ -12,6 +12,7 @@ Reusable GitHub actions.
 
 | Action                                     | Description                                                       |
 | ------------------------------------------ | ----------------------------------------------------------------- |
+| [audit-signatures](./audit-signatures)     | Run `npm audit signatures`, working around bad CDN-cached copies  |
 | [bundle-size](./bundle-size)               | Record the bundle size in `package.json` for a shields.io badge   |
 | [pkg-pr-new](./pkg-pr-new)                 | Publish pkg.pr.new previews with a lockfile-pinned `pkg-pr-new`   |
 | [prune-package-json](./prune-package-json) | Delete dev-phase fields from `package.json` before npm publishing |

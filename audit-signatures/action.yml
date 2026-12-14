@@ -1,0 +1,25 @@
+name: Audit signatures
+description: Run npm audit signatures, falling back to the registry's other hostnames when its CDN serves a bad copy
+
+inputs:
+  working-directory:
+    description: Directory containing the installed project to audit
+    required: false
+    default: .
+
+outputs:
+  registry:
+    description: >-
+      The npm registry hostname that verified the signatures: `https://registry.npmjs.org/`, or a fallback hostname
+      when the CDN served a bad attestations document. Empty when the audit failed or another registry is configured
+    value: ${{ steps.audit.outputs.registry }}
+
+runs:
+  using: composite
+  steps:
+    - id: audit
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: |
+        set -euo pipefail
+        node "$GITHUB_ACTION_PATH/audit.js"

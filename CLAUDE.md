@@ -9,6 +9,13 @@ actions are consumed directly from the repo tree.
 
 ## Actions
 
+- `audit-signatures/` — composite action that runs `npm audit signatures` and,
+  only for the two failures a bad CDN-cached attestations document causes, falls
+  back to the registry's other hostnames (details in its `README.md`). Every
+  other failure must keep failing as is, so don't broaden `classify()`.
+  `audit.js` reads npm's HTTP cache (`readCached`), an internal format the unit
+  tests only imitate, so CI's `audit-signatures` matrix runs `smoke.js` against
+  real npm on each supported Node version and OS.
 - `bundle-size/` — composite action that runs `size-limit --json`, extracts one
   entry's byte count, and writes a formatted size string (adaptive `B`/`kB`/`MB`
   unit, 3 significant digits, e.g. `"12.3 kB"`) into a `package.json` field so a
@@ -84,7 +91,9 @@ actions are consumed directly from the repo tree.
 - The supported runtime is a release workflow on current LTS Node — these
   actions are tailored to release workflows, and releases typically run on
   current LTS. That's why CI tracks `lts/*` with no Node version matrix, and why
-  scripts can assume modern Node APIs.
+  scripts can assume modern Node APIs. The exception is `audit-signatures`,
+  which consumers run in their CI matrices: it supports Node 22 and later on
+  Linux, macOS, and Windows, and has its own matrix job.
 - Pass inputs into a bash step via `env:` (uppercased, e.g. `ENTRY`), reference
   as `$ENTRY`; emit outputs to `$GITHUB_OUTPUT` and re-export through the
   top-level `outputs:` block. Start bash steps with `set -euo pipefail`.
