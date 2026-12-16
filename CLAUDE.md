@@ -87,11 +87,11 @@ actions are consumed directly from the repo tree.
   `node "$GITHUB_ACTION_PATH/<script>.js"` (see `prune-package-json/`).
 - Extracted scripts carry a zero-dependency `node:test` suite
   (`<script>.test.js` alongside), discovered by `node --test` from the repo
-  root. `ci.yml` runs it on pushes and PRs; `release.yml` runs it again before
+  root. `ci.yml` runs it on PRs, and `release.yml` calls `ci.yml` before
   semantic-release, so a failing test blocks the release. (One exception to
   zero-dependency: `semantic-release/toolchain.test.js` exercises the installed
-  toolchain, so both workflows run `npm ci` in `semantic-release/` first — the
-  suite skips itself when `node_modules` is absent.)
+  toolchain, so CI runs `npm ci` in `semantic-release/` first — the suite skips
+  itself when `node_modules` is absent.)
 - The supported runtime is a release workflow on current LTS Node — these
   actions are tailored to release workflows, and releases typically run on
   current LTS. That's why CI tracks `lts/*` with no Node version matrix, and why

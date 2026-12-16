@@ -1,9 +1,8 @@
 name: CI
 
 on:
-  push:
-    branches: [main]
   pull_request:
+  workflow_call:
   workflow_dispatch:
 
 permissions:
@@ -69,7 +68,7 @@ jobs:
   # bundles a different npm) and platform. Running the action covers its npm invocation, which differs on Windows; the
   # smoke test checks that the action can still read npm's HTTP cache, an internal format the unit tests only imitate.
   audit-signatures:
-    name: audit-signatures / Node.js ${{ matrix.node }} / ${{ matrix.os }}
+    name: audit-signatures, Node.js ${{ matrix.node }}, ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
 
@@ -115,7 +114,7 @@ jobs:
 
   ci:
     name: CI
-    if: always()
+    if: ${{ !cancelled() }}
     needs: [test, audit-signatures]
     runs-on: ubuntu-latest
     timeout-minutes: 5
