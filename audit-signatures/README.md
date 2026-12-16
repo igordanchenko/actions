@@ -77,6 +77,19 @@ keeping the audit out of the workflow's npm cache also stops
 `actions/setup-node`'s cache from saving a bad copy and restoring it in later
 runs.
 
+Before each attempt, the action audits a single package, `proc-log@5.0.0`, with
+that attempt's fresh cache. This works around a race that makes npm report an
+invalid attestation for a random package now and then, mostly on npm 10
+([sigstore/sigstore-js#1752](https://github.com/sigstore/sigstore-js/issues/1752)).
+npm 10 starts a fresh cache with an outdated copy of Sigstore's trusted root, so
+the first attestation checks, up to 20 at once, each download the current one
+and overwrite the cached file while the others read it. A check that reads it
+half-written fails. Auditing one package first runs one check, which leaves the
+current trusted root in the cache, so the real audit has nothing to download.
+The package is only listed in a temporary `node_modules`, not installed, and its
+output isn't logged, since it may include the registry's URL. If it fails, the
+action logs it and audits as before.
+
 ## Requirements
 
 - The project is installed (`npm ci`) before this action.

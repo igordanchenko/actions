@@ -1,16 +1,18 @@
-// Checks that `readCached` still reads npm's HTTP cache, which is npm's internal format, not a public API. If a new npm
-// changed it, the action would quietly stop recovering (it couldn't confirm a bad copy or check a fallback's keys), and
-// the unit tests wouldn't notice, since they write the cache themselves. CI runs this on every Node version it tests.
+// Checks what the action relies on but the unit tests can only imitate, on every Node version and OS CI tests:
+// - `readCached` still reads npm's HTTP cache, which is npm's internal format, not a public API. If a new npm changed
+//   it, the action would quietly stop recovering (it couldn't confirm a bad copy or check a fallback's keys).
+// - The warm-up audit still verifies an attestation, which is what makes npm fetch Sigstore's trusted root. Otherwise
+//   npm 10's race would be back, and the action would only log it.
 //
 // Usage: node smoke.js <installed project dir>
 // Runs a real `npm audit signatures` against a registry hostname other than registry.npmjs.org (npm stores those
 // hostnames' keys in its HTTP cache, while registry.npmjs.org's come through TUF), then reads back the keys and every
-// attestations document npm verified.
+// attestations document npm verified. Then runs the warm-up audit with a fresh cache.
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 
-const { attestationsUrl, classify, readCached, runNpm } = require("./audit.js");
+const { attestationsUrl, classify, readCached, runNpm, runWarmUp } = require("./audit.js");
 
 // these hostnames can serve the same bad cached copies the action works around, so a second one is tried
 const REGISTRIES = ["https://registry.npmjs.com/", "https://registry.yarnpkg.com/"];
@@ -77,6 +79,24 @@ function check(dir, registry, cache, last) {
   return `read ${keyCount} keys and ${read} attestations documents from npm's cache (${registry})`;
 }
 
+function checkWarmUp(base) {
+  const { status, output } = runWarmUp(
+    runNpm,
+    path.join(base, "warm-up"),
+    path.join(base, "cache-warm-up"),
+    path.join(base, "logs"),
+    null,
+  );
+  console.log(output.trimEnd());
+  if (status !== 0) {
+    throw new Failure(`the warm-up audit exited ${status}`);
+  }
+  if (!/^1 package has a verified attestation$/m.test(output)) {
+    throw new Failure("the warm-up audit verified no attestation, so npm didn't fetch Sigstore's trusted root");
+  }
+  return "the warm-up audit verified an attestation";
+}
+
 const dir = path.resolve(process.argv[2] ?? ".");
 const base = fs.mkdtempSync(path.join(process.env.RUNNER_TEMP || os.tmpdir(), "audit-signatures-smoke-"));
 
@@ -91,6 +111,7 @@ try {
   }
   // the other matrix jobs still check the format, so a CDN fault here doesn't fail the required check
   console.log(`audit-signatures smoke test: ${summary ?? "skipped, since every hostname served a bad copy"}`);
+  console.log(`audit-signatures smoke test: ${checkWarmUp(base)}`);
 } catch (error) {
   if (!(error instanceof Failure)) {
     throw error;

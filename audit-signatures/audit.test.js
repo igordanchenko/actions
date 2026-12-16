@@ -262,7 +262,9 @@ describe("audit-signatures/audit.js describeResponse", () => {
 // - `tuf`: the TUF-verified keys, stored by attempts against registry.npmjs.org (default TUF_KEYS; null for none)
 // - `doc`: the attestations document npm received, stored for INCOMPLETE outputs (default STALE_DOC; null for none)
 // - `keys`: the keys npm used, stored by passing attempts against a fallback (default API_KEYS; null for none)
-// `served` maps a fallback registry to what its keys endpoint returns to this script's own request.
+// `served` maps a fallback registry to what its keys endpoint returns to this script's own request. The warm-up audit
+// (any npm call outside the audited project) isn't a step: it exits with `warmUpStatus`, and `events` records it in
+// order with the scripted calls.
 async function runAudit(
   steps,
   {
@@ -272,22 +274,33 @@ async function runAudit(
     configStderr = "",
     remove = undefined,
     unreachable = false,
+    warmUpStatus = 0,
   } = {},
 ) {
   const calls = [];
+  const events = [];
+  const warmUps = [];
   const fetched = [];
   const lines = [];
   const queue = steps.map((step) => (typeof step === "string" ? { output: step } : step));
+  const cwd = process.cwd();
 
-  const run = (args) => {
+  const run = (args, dir) => {
     if (args[0] === "config") {
       return { status: configStatus, stdout: configStatus === 0 ? configured : "", stderr: configStderr };
     }
+    const cache = args.find((arg) => arg.startsWith("--cache=")).slice("--cache=".length);
+    if (dir !== cwd) {
+      warmUps.push(args);
+      events.push(`warm-up ${cache}`);
+      // npm's output may name the registry, which the action mustn't log
+      return { status: warmUpStatus, stdout: "", stderr: warmUpStatus === 0 ? "" : `npm error ${configured}` };
+    }
     calls.push(args);
     const step = queue.shift();
+    events.push(`npm ${cache}`);
     assert.notEqual(step, undefined, `unexpected npm call: ${args.join(" ")}`);
 
-    const cache = args.find((arg) => arg.startsWith("--cache=")).slice("--cache=".length);
     const registry = args.find((arg) => arg.startsWith("--registry="))?.slice("--registry=".length);
     const tuf = "tuf" in step ? step.tuf : TUF_KEYS;
     if (!registry && tuf) {
@@ -324,6 +337,7 @@ async function runAudit(
 
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "audit-signatures-test-"));
   const result = await audit({
+    cwd,
     tmpDir,
     run,
     fetch,
@@ -340,7 +354,7 @@ async function runAudit(
   assert.equal(queue.length, 0, "not every scripted npm call was made");
 
   const registries = calls.map((args) => args.find((a) => a.startsWith("--registry="))?.slice(11) ?? "default");
-  return { ...result, calls, registries, fetched, log: lines.join("\n") };
+  return { ...result, calls, registries, fetched, events, warmUps, log: lines.join("\n") };
 }
 
 describe("audit-signatures/audit.js audit", () => {
@@ -375,8 +389,38 @@ describe("audit-signatures/audit.js audit", () => {
 
   test("uses a fresh npm cache for every attempt", async () => {
     const r = await runAudit([OK_BODY, PASSED], { served: { [COM]: API_KEYS } });
-    const caches = r.calls.map((args) => args.find((a) => a.startsWith("--cache=")));
+    const caches = r.calls.map((args) => args.find((a) => a.startsWith("--cache=")).slice("--cache=".length));
     assert.equal(new Set(caches).size, 2);
+  });
+
+  test("audits the warm-up project into each attempt's cache before npm runs", async () => {
+    const r = await runAudit([OK_BODY, PASSED], { served: { [COM]: API_KEYS } });
+    const caches = r.calls.map((args) => args.find((a) => a.startsWith("--cache=")).slice("--cache=".length));
+    assert.deepEqual(
+      r.events,
+      caches.flatMap((cache) => [`warm-up ${cache}`, `npm ${cache}`]),
+    );
+    assert.match(r.log, /fetched Sigstore's trusted root ahead of the audit/);
+  });
+
+  test("warms up against the configured registry, but never logs its URL", async () => {
+    const configured = "https://TOKEN123@npm.example.com/\n";
+    for (const warmUpStatus of [0, 1]) {
+      const r = await runAudit([PASSED], { configured, warmUpStatus });
+      assert.ok(r.warmUps[0].includes("--registry=https://TOKEN123@npm.example.com/"));
+      assert.doesNotMatch(r.log, /TOKEN123|npm\.example\.com/);
+    }
+    // npm's own default applies when it can't print the configured registry
+    const r = await runAudit([PASSED], { configStatus: 1 });
+    assert.ok(!r.warmUps[0].some((arg) => arg.startsWith("--registry=")));
+  });
+
+  test("audits as before when the warm-up fails", async () => {
+    const r = await runAudit([OK_BODY, PASSED], { served: { [COM]: API_KEYS }, warmUpStatus: 1 });
+    assert.equal(r.status, 0);
+    assert.equal(r.registry, COM);
+    assert.equal(r.calls.length, 2);
+    assert.match(r.log, /couldn't fetch Sigstore's trusted root ahead of the audit \(npm exited 1\)/);
   });
 
   for (const [name, output] of [

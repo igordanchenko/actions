@@ -12,14 +12,19 @@ actions are consumed directly from the repo tree.
 - `audit-signatures/` — composite action that runs `npm audit signatures` and,
   only for the two failures a bad CDN-cached attestations document causes, falls
   back to the registry's other hostnames (details in its `README.md`). Every
-  other failure must keep failing as is, so don't broaden `classify()`.
-  `audit.js` reads npm's HTTP cache (`readCached`), an internal format the unit
-  tests only imitate, so CI's `audit-signatures` matrix runs `smoke.js` against
-  real npm on each supported Node version and OS. The `semantic-release` and
-  `pkg-pr-new` actions call it by sibling path
-  (`$GITHUB_ACTION_PATH/../audit-signatures/audit.js`), not `@v1`, so each
-  release uses its own copy; a composite action's `uses: ./…` would resolve in
-  the consumer's workspace.
+  other failure must keep failing as is, so don't broaden `classify()`. Before
+  each attempt it also audits `proc-log@5.0.0` (`WARM_UP_PACKAGE`, listed in a
+  temp `node_modules`, not installed) with the attempt's fresh cache, so npm
+  fetches Sigstore's trusted root with a single check, working around a race
+  that makes npm 10 report a spurious invalid attestation
+  (sigstore/sigstore-js#1752); that warm-up is best effort and never fails the
+  audit. `audit.js` reads npm's HTTP cache (`readCached`), an internal format
+  the unit tests only imitate, and the warm-up depends on real registry data, so
+  CI's `audit-signatures` matrix runs `smoke.js` against real npm on each
+  supported Node version and OS. The `semantic-release` and `pkg-pr-new` actions
+  call it by sibling path (`$GITHUB_ACTION_PATH/../audit-signatures/audit.js`),
+  not `@v1`, so each release uses its own copy; a composite action's `uses: ./…`
+  would resolve in the consumer's workspace.
 - `bundle-size/` — composite action that runs `size-limit --json`, extracts one
   entry's byte count, and writes a formatted size string (adaptive `B`/`kB`/`MB`
   unit, 3 significant digits, e.g. `"12.3 kB"`) into a `package.json` field so a

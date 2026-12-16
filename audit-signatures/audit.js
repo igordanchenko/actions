@@ -230,6 +230,52 @@ function runNpm(args, cwd) {
   return { status: status ?? 1, stdout: stdout ?? "", stderr: stderr ?? "" };
 }
 
+// The warm-up package needs attestations (otherwise npm never fetches the trusted root), a small packument, and a
+// version over a year old, so no CDN location can still hold an incomplete attestations document. proc-log is the npm
+// CLI team's own, and npm 10 bundles it.
+const WARM_UP_PACKAGE = { name: "proc-log", version: "5.0.0" };
+
+// `npm audit signatures` reads only the name and version from node_modules, so the package needn't be installed.
+function createWarmUpProject(dir) {
+  const { name, version } = WARM_UP_PACKAGE;
+  fs.mkdirSync(path.join(dir, "node_modules", name), { recursive: true });
+  fs.writeFileSync(
+    path.join(dir, "package.json"),
+    JSON.stringify({
+      name: "audit-signatures-warm-up",
+      version: "0.0.0",
+      private: true,
+      dependencies: { [name]: version },
+    }),
+  );
+  fs.writeFileSync(path.join(dir, "node_modules", name, "package.json"), JSON.stringify({ name, version }));
+}
+
+// The `npm audit signatures` arguments every audit here uses. --color=false keeps npm's messages free of escape codes,
+// so `classify` sees them as printed, even when npm_config_color=always is set.
+function auditArgs(cache, logsDir, registry) {
+  const args = [
+    "audit",
+    "signatures",
+    `--cache=${cache}`,
+    `--logs-dir=${logsDir}`,
+    "--no-update-notifier",
+    "--color=false",
+  ];
+  if (registry) {
+    args.push(`--registry=${registry}`);
+  }
+  return args;
+}
+
+// Audits the warm-up project in `dir`, out of reach of the audited project's .npmrc, so the registry, if any, is passed
+// explicitly.
+function runWarmUp(run, dir, cache, logsDir, registry) {
+  createWarmUpProject(dir);
+  const { status, stdout, stderr } = run(auditArgs(cache, logsDir, registry), dir);
+  return { status, output: `${stdout}${stderr}` };
+}
+
 async function audit({
   cwd = process.cwd(),
   tmpDir = os.tmpdir(),
@@ -246,6 +292,27 @@ async function audit({
   const logsDir = `${base}-logs`;
   const attempts = [];
   let caches = 0;
+  // as npm prints it, once known; null when npm can't print it
+  let configuredRegistry = null;
+
+  // npm 10 seeds a fresh cache with an outdated trusted root, so its concurrent attestation checks each fetch the current
+  // one and overwrite the file while others read it; a check that reads it half-written reports an invalid attestation
+  // (sigstore/sigstore-js#1752). Auditing one package first fetches it with a single check. Best effort; the output
+  // isn't logged, since it may include the configured registry's URL.
+  const warmUp = (cache, registry) => {
+    let problem;
+    try {
+      const { status } = runWarmUp(run, path.join(base, "warm-up"), cache, logsDir, registry);
+      problem = status === 0 ? null : `npm exited ${status}`;
+    } catch (error) {
+      problem = error.message;
+    }
+    log(
+      problem
+        ? `audit-signatures: couldn't fetch Sigstore's trusted root ahead of the audit (${problem})`
+        : "audit-signatures: fetched Sigstore's trusted root ahead of the audit",
+    );
+  };
 
   // Runs `npm audit signatures` with a fresh cache per attempt, so what's read from the cache afterwards comes from that
   // attempt alone. A bad document npm fetched once stays in its cache as fresh for a year, so keeping the audit out of
@@ -254,19 +321,8 @@ async function audit({
   // a fallback hostname is passed to npm
   const attempt = (registry, { fallback = false } = {}) => {
     const cache = path.join(base, `cache-${++caches}`);
-    // --color=false keeps npm's messages free of escape codes, so `classify` sees them as printed, even when
-    // npm_config_color=always is set
-    const args = [
-      "audit",
-      "signatures",
-      `--cache=${cache}`,
-      `--logs-dir=${logsDir}`,
-      "--no-update-notifier",
-      "--color=false",
-    ];
-    if (fallback) {
-      args.push(`--registry=${registry}`);
-    }
+    warmUp(cache, fallback ? registry : configuredRegistry);
+    const args = auditArgs(cache, logsDir, fallback ? registry : null);
     log(`audit-signatures: npm ${args.join(" ")}`);
     const { status, stdout, stderr } = run(args, cwd);
     const output = `${stdout}${stderr}`;
@@ -354,7 +410,7 @@ async function audit({
   try {
     // npm prints the registry as configured, so `https://registry.npmjs.org` (no trailing slash) is the same registry
     const config = run(["config", "get", "registry", "--no-update-notifier"], cwd);
-    const configured = config.stdout.trim();
+    configuredRegistry = (config.status === 0 && config.stdout.trim()) || null;
 
     // npm's own message, such as a warning about the project's config, never includes the registry URL
     if (config.stderr.trim()) {
@@ -366,10 +422,9 @@ async function audit({
     // output, passed through as is, may. npm refuses to print a URL with a password in it ("The registry option is
     // protected"), but prints a token as is when it's the URL's username or part of its path, as with Gemfury's
     // `https://npm-proxy.fury.io/<token>/<user>/`.
-    const configuredNpm = config.status === 0 && normalizeRegistry(configured) === NPM_REGISTRY;
-    if (!configuredNpm) {
+    if (!configuredRegistry || normalizeRegistry(configuredRegistry) !== NPM_REGISTRY) {
       log(
-        config.status === 0 && configured
+        configuredRegistry
           ? "audit-signatures: another registry is configured, so there's no fallback to try"
           : "audit-signatures: npm can't print the configured registry, so there's no fallback to try",
       );
@@ -503,6 +558,7 @@ module.exports = {
   isIncomplete,
   readCached,
   runNpm,
+  runWarmUp,
   writeSummary,
   NPM_REGISTRY,
 };
