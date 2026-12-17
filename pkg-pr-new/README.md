@@ -1,5 +1,7 @@
 <div align="center">
 
+<img alt="" src="../.github/assets/pkg-pr-new.webp" width="180" height="180" />
+
 # pkg-pr-new
 
 [![semantic-release: conventional commits](https://img.shields.io/badge/semantic--release-conventionalcommits-e10079?logo=semantic-release)](https://github.com/semantic-release/semantic-release)
