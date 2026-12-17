@@ -524,7 +524,7 @@ function writeSummary(attempts, file) {
   });
   fs.appendFileSync(
     file,
-    ["### npm audit signatures", "", "| Attempt | Registry | Result |", "| --- | --- | --- |", ...rows, ""].join("\n") +
+    ["## npm audit signatures", "", "| Attempt | Registry | Result |", "| --- | --- | --- |", ...rows, ""].join("\n") +
       "\n",
   );
 }
