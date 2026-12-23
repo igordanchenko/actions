@@ -2,8 +2,8 @@
   "name": "@igordanchenko/actions-semantic-release",
   "private": true,
   "dependencies": {
-    "@semantic-release/exec": "7.1.0",
-    "conventional-changelog-conventionalcommits": "9.3.1",
-    "semantic-release": "25.0.9"
+    "@semantic-release/exec": "8.0.1",
+    "conventional-changelog-conventionalcommits": "10.4.3",
+    "semantic-release": "26.0.3"
   }
 }
